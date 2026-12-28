@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
@@ -22,7 +23,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -110,20 +110,20 @@ class MainActivity : Activity() {
         )
 
         if (weather != null) {
-            val icon = ImageView(this).apply {
-                setImageResource(Looks.icon(condition, phase))
-                contentDescription = condition.label
-            }
-            content.addView(icon, params(dp(96), dp(96), top = 32))
             content.addView(
-                text("${weather.temp}°", 104f).apply {
-                    typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+                text("${weather.temp}°", 112f).apply {
+                    typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                     includeFontPadding = false
                 },
+                params(top = 24),
             )
             content.addView(text(condition.label, 24f))
             content.addView(text("↑${weather.max}°  ↓${weather.min}°", 16f))
+        }
+        // Mendorong detail dan tombol ke area bukit, dekat ibu jari.
+        content.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
 
+        if (weather != null) {
             val stats = LinearLayout(this)
             listOf(
                 "Terasa" to "${weather.feels}°",
@@ -135,31 +135,31 @@ class MainActivity : Activity() {
                 column.addView(text(label, 13f))
                 stats.addView(column, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             }
-            content.addView(stats, params(top = 32))
+            content.addView(stats, params(top = 24))
 
             val day = trackAt(now, weather.sunrise, weather.sunset).isDay
-            val track = ImageView(this).apply {
-                val width = resources.displayMetrics.widthPixels - dp(48)
-                setImageBitmap(
-                    sunTrack(width, resources.displayMetrics.density, now, weather.sunrise, weather.sunset),
-                )
-                scaleType = ImageView.ScaleType.FIT_XY
-            }
-            content.addView(track, params(height = dp(14), top = 32))
             val rise = "Terbit ${clock(weather.sunrise * 1000)}"
             val set = "Terbenam ${clock(weather.sunset * 1000)}"
             val ends = LinearLayout(this)
             ends.addView(text(if (day) rise else set, 13f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             ends.addView(text(if (day) set else rise, 13f))
-            content.addView(ends, params(top = 4))
+            content.addView(ends, params(top = 16))
         }
 
         addActions(content)
 
+        val metrics = resources.displayMetrics
         val root = FrameLayout(this).apply {
-            background = getDrawable(Looks.background(condition, phase))!!.mutate().also {
-                (it as GradientDrawable).cornerRadius = 0f
-            }
+            background = BitmapDrawable(
+                resources,
+                scene(
+                    metrics.widthPixels / 2,
+                    metrics.heightPixels / 2,
+                    condition,
+                    phase,
+                    weather?.let { trackAt(now, it.sunrise, it.sunset) },
+                ),
+            )
         }
         root.addView(
             layoutInflater.inflate(Looks.animation(condition, phase), root, false),
@@ -168,6 +168,7 @@ class MainActivity : Activity() {
         root.addView(
             ScrollView(this).apply {
                 fitsSystemWindows = true
+                isFillViewport = true
                 addView(content)
             },
         )

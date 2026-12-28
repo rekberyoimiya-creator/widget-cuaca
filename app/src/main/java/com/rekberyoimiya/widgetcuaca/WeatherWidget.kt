@@ -2,7 +2,6 @@ package com.rekberyoimiya.widgetcuaca
 
 import android.content.Context
 import androidx.glance.layout.size
-import androidx.glance.layout.height
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.LocalSize
 import androidx.glance.Image
@@ -65,12 +64,24 @@ class WeatherWidget : GlanceAppWidget() {
         val phase = weather?.let { phaseAt(now, it.sunrise, it.sunset) } ?: Phase.DAY
         val tall = size.height >= 160.dp
 
+        val density = context.resources.displayMetrics.density
+        // Dibatasi 600 px agar muat dalam batas memori RemoteViews.
+        val scale = minOf(density, 600f / size.width.value)
+        val background = scene(
+            (size.width.value * scale).toInt().coerceAtLeast(1),
+            (size.height.value * scale).toInt().coerceAtLeast(1),
+            condition,
+            phase,
+            weather?.let { trackAt(now, it.sunrise, it.sunset) },
+            corner = 24 * scale,
+        )
+
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
                 .cornerRadius(24.dp)
-                .background(ImageProvider(Looks.background(condition, phase)))
+                .background(ImageProvider(background))
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
             AndroidRemoteViews(
@@ -120,11 +131,6 @@ class WeatherWidget : GlanceAppWidget() {
                             Text(condition.label, style = style(15, FontWeight.Medium), maxLines = 1)
                             Text("↑${weather.max}°  ↓${weather.min}°", style = style(13), maxLines = 1)
                         }
-                        Image(
-                            ImageProvider(Looks.icon(condition, phase)),
-                            contentDescription = condition.label,
-                            modifier = GlanceModifier.size(44.dp),
-                        )
                     }
                     if (tall) {
                         Spacer(GlanceModifier.defaultWeight())
@@ -134,17 +140,7 @@ class WeatherWidget : GlanceAppWidget() {
                             style = style(12),
                             maxLines = 1,
                         )
-                        Spacer(GlanceModifier.height(8.dp))
-                        val density = context.resources.displayMetrics.density
-                        val width = ((size.width.value - 32) * density).toInt().coerceAtLeast(100)
                         val day = trackAt(now, weather.sunrise, weather.sunset).isDay
-                        Image(
-                            ImageProvider(
-                                sunTrack(width, density, now, weather.sunrise, weather.sunset),
-                            ),
-                            contentDescription = null,
-                            modifier = GlanceModifier.fillMaxWidth().height(14.dp).padding(end = 8.dp),
-                        )
                         Row(modifier = GlanceModifier.fillMaxWidth().padding(end = 8.dp)) {
                             val start = if (day) weather.sunrise else weather.sunset
                             val end = if (day) weather.sunset else weather.sunrise
