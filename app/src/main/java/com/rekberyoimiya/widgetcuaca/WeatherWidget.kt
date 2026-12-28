@@ -1,6 +1,11 @@
 package com.rekberyoimiya.widgetcuaca
 
 import android.content.Context
+import androidx.glance.layout.size
+import androidx.glance.layout.height
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.LocalSize
+import androidx.glance.Image
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -41,6 +46,8 @@ import java.util.Date
 import java.util.Locale
 
 class WeatherWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent { Content() }
     }
@@ -48,12 +55,15 @@ class WeatherWidget : GlanceAppWidget() {
     @Composable
     private fun Content() {
         val context = LocalContext.current
-        val state = currentState<Preferences>()
-        val snapshot = Keys.load(state)
+        val size = LocalSize.current
+        currentState<Preferences>()[WeatherWorker.TICK] // dibaca supaya ikut digambar ulang
+        val snapshot = Store.load(context)
+        val message = Store.message(context)
         val now = System.currentTimeMillis() / 1000
         val weather = snapshot?.weather
         val condition = weather?.let { Condition.fromCode(it.code) } ?: Condition.CLOUDY
         val phase = weather?.let { phaseAt(now, it.sunrise, it.sunset) } ?: Phase.DAY
+        val tall = size.height >= 160.dp
 
         Box(
             modifier = GlanceModifier
@@ -67,52 +77,88 @@ class WeatherWidget : GlanceAppWidget() {
                 remoteViews = RemoteViews(context.packageName, Looks.animation(condition, phase)),
                 modifier = GlanceModifier.fillMaxSize(),
             )
-            Column(modifier = GlanceModifier.fillMaxSize().padding(16.dp)) {
+            Column(
+                modifier = GlanceModifier.fillMaxSize()
+                    .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+            ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val time = snapshot?.let { clock(it.updated) }
                     Text(
-                        snapshot?.place ?: "Widget Cuaca",
-                        style = style(14, FontWeight.Medium),
+                        when {
+                            snapshot == null -> "Cuaca"
+                            message.isEmpty() -> "${snapshot.place} · $time"
+                            else -> "Data lama · $time"
+                        },
+                        style = style(13, FontWeight.Medium),
                         maxLines = 1,
                         modifier = GlanceModifier.defaultWeight(),
                     )
-                    Text(
-                        "⟳",
-                        style = style(22),
-                        modifier = GlanceModifier
-                            .padding(horizontal = 8.dp)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = GlanceModifier.size(48.dp)
                             .clickable(actionRunCallback<RefreshAction>()),
-                    )
+                    ) {
+                        Image(
+                            ImageProvider(R.drawable.ic_refresh),
+                            contentDescription = "Perbarui cuaca",
+                            modifier = GlanceModifier.size(18.dp),
+                        )
+                    }
                 }
-                Spacer(GlanceModifier.defaultWeight())
-                if (snapshot == null || weather == null) {
-                    Text(
-                        state[Keys.message]?.ifEmpty { null } ?: "Memuat cuaca…",
-                        style = style(14),
-                    )
+                if (weather == null) {
+                    Text(message.ifEmpty { "Memuat cuaca…" }, style = style(14))
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${weather.temp}°", style = style(42, FontWeight.Bold))
-                        Column(modifier = GlanceModifier.padding(start = 12.dp)) {
-                            Text(condition.label, style = style(15, FontWeight.Medium))
-                            Text("↑${weather.max}°  ↓${weather.min}°", style = style(13))
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth().padding(end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("${weather.temp}°", style = style(44, FontWeight.Medium))
+                        Column(modifier = GlanceModifier.defaultWeight().padding(start = 12.dp)) {
+                            Text(condition.label, style = style(15, FontWeight.Medium), maxLines = 1)
+                            Text("↑${weather.max}°  ↓${weather.min}°", style = style(13), maxLines = 1)
+                        }
+                        Image(
+                            ImageProvider(Looks.icon(condition, phase)),
+                            contentDescription = condition.label,
+                            modifier = GlanceModifier.size(44.dp),
+                        )
+                    }
+                    if (tall) {
+                        Spacer(GlanceModifier.defaultWeight())
+                        Text(
+                            "Terasa ${weather.feels}° · Lembap ${weather.humidity}% · " +
+                                "Angin ${weather.wind} km/j",
+                            style = style(12),
+                            maxLines = 1,
+                        )
+                        Spacer(GlanceModifier.height(8.dp))
+                        val density = context.resources.displayMetrics.density
+                        val width = ((size.width.value - 32) * density).toInt().coerceAtLeast(100)
+                        val day = trackAt(now, weather.sunrise, weather.sunset).isDay
+                        Image(
+                            ImageProvider(
+                                sunTrack(width, density, now, weather.sunrise, weather.sunset),
+                            ),
+                            contentDescription = null,
+                            modifier = GlanceModifier.fillMaxWidth().height(14.dp).padding(end = 8.dp),
+                        )
+                        Row(modifier = GlanceModifier.fillMaxWidth().padding(end = 8.dp)) {
+                            val start = if (day) weather.sunrise else weather.sunset
+                            val end = if (day) weather.sunset else weather.sunrise
+                            Text(
+                                (if (day) "Terbit " else "Terbenam ") + clock(start * 1000),
+                                style = style(11),
+                                modifier = GlanceModifier.defaultWeight(),
+                            )
+                            Text(
+                                (if (day) "Terbenam " else "Terbit ") + clock(end * 1000),
+                                style = style(11),
+                            )
                         }
                     }
-                    Text(
-                        "Terasa ${weather.feels}° · Lembap ${weather.humidity}% · " +
-                            "Angin ${weather.wind} km/j",
-                        style = style(12),
-                        maxLines = 1,
-                    )
-                    val time = SimpleDateFormat("HH:mm", Locale.US).format(Date(snapshot.updated))
-                    val error = state[Keys.message].orEmpty()
-                    Text(
-                        if (error.isEmpty()) "Diperbarui $time" else "$error (data $time)",
-                        style = style(10),
-                        maxLines = 1,
-                    )
                 }
             }
         }
@@ -124,6 +170,8 @@ class WeatherWidget : GlanceAppWidget() {
         fontWeight = weight,
     )
 }
+
+fun clock(millis: Long): String = SimpleDateFormat("HH:mm", Locale.US).format(Date(millis))
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(

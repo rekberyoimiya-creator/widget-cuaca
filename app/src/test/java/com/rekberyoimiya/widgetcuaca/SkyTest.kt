@@ -18,6 +18,12 @@ class SkyTest {
     }
 
     @Test
+    fun track() {
+        assertEquals(Track(true, 0.5f), trackAt(12 * 3600L, sunrise, sunset))
+        assertEquals(Track(false, 0.5f), trackAt(0L, sunrise, sunset))
+    }
+
+    @Test
     fun codes() {
         assertEquals(Condition.CLEAR, Condition.fromCode(0))
         assertEquals(Condition.RAIN, Condition.fromCode(81))

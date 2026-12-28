@@ -49,4 +49,13 @@ object Looks {
         Condition.SNOW -> R.layout.anim_snow
         Condition.STORM -> R.layout.anim_storm
     }
+
+    fun icon(condition: Condition, phase: Phase): Int = when (condition) {
+        Condition.CLEAR -> if (phase == Phase.NIGHT) R.drawable.ic_night else R.drawable.ic_clear
+        Condition.CLOUDY -> R.drawable.ic_cloudy
+        Condition.FOG -> R.drawable.ic_fog
+        Condition.RAIN -> R.drawable.ic_rain
+        Condition.SNOW -> R.drawable.ic_snow
+        Condition.STORM -> R.drawable.ic_storm
+    }
 }

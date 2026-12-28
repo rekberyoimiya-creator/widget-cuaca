@@ -7,10 +7,10 @@ Warna latar mengikuti cuaca dan waktu (fajar, siang, senja, malam), dengan anima
 
 1. Buka tab **Releases** di repo ini, unduh `widget-cuaca.apk`.
 2. Buka file itu, izinkan pemasangan dari sumber tidak dikenal jika diminta.
-3. Buka aplikasi **Widget Cuaca**, tekan tombol 1 lalu 2 (pilih "Izinkan sepanjang waktu").
+3. Buka aplikasi **Widget Cuaca**, ikuti tombol putih (izin lokasi, "Izinkan sepanjang waktu", pasang widget).
 4. Tekan lama layar utama → **Widget** → **Widget Cuaca**.
 
 ## Catatan
 
-- Data diperbarui sekitar tiap 15 menit; penghemat baterai bisa menundanya. Tombol ⟳ memperbarui manual.
+- Data diperbarui sekitar tiap 15 menit; penghemat baterai bisa menundanya. Tombol segarkan memperbarui manual.
 - Jika APK baru menolak dipasang (tanda tangan berbeda), hapus dulu aplikasi lama.

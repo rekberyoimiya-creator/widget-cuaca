@@ -2,6 +2,7 @@ package com.rekberyoimiya.widgetcuaca
 
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.work.CoroutineWorker
@@ -28,13 +29,11 @@ class WeatherWorker(context: Context, params: WorkerParameters) :
             weather == null -> "Gagal memuat, coba lagi"
             else -> ""
         }
-        val ids = GlanceAppWidgetManager(context).getGlanceIds(WeatherWidget::class.java)
-        ids.forEach { id ->
+        Store.save(context, place?.name, weather, message)
+        GlanceAppWidgetManager(context).getGlanceIds(WeatherWidget::class.java).forEach { id ->
+            // Mengubah state memaksa widget digambar ulang.
             updateAppWidgetState(context, id) { state: MutablePreferences ->
-                // Berubah setiap kali, sehingga warna ikut waktu walau sedang offline.
-                state[Keys.tick] = System.currentTimeMillis()
-                state[Keys.message] = message
-                if (place != null && weather != null) Keys.save(state, place.name, weather)
+                state[TICK] = System.currentTimeMillis()
             }
             WeatherWidget().update(context, id)
         }
@@ -42,6 +41,7 @@ class WeatherWorker(context: Context, params: WorkerParameters) :
     }
 
     companion object {
+        val TICK = longPreferencesKey("tick")
         private const val PRECISE = "precise"
         private const val PERIODIC = "weather-periodic"
         private const val NOW = "weather-now"

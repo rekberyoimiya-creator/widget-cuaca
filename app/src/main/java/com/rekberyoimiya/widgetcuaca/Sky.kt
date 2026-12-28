@@ -39,3 +39,13 @@ fun phaseAt(now: Long, sunrise: Long, sunset: Long): Phase {
         else -> Phase.NIGHT
     }
 }
+
+data class Track(val isDay: Boolean, val fraction: Float)
+
+/** Sejauh mana siang (atau malam) sudah berjalan, 0..1. */
+fun trackAt(now: Long, sunrise: Long, sunset: Long): Track {
+    val since = Math.floorMod(now - sunrise, DAY_SECONDS)
+    val dayLength = Math.floorMod(sunset - sunrise, DAY_SECONDS).coerceAtLeast(1)
+    return if (since <= dayLength) Track(true, since.toFloat() / dayLength)
+    else Track(false, (since - dayLength).toFloat() / (DAY_SECONDS - dayLength))
+}
