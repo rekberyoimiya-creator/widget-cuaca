@@ -35,14 +35,14 @@ jobs:
           fi
 
       - name: Tes dan build
-        run: gradle testDebugUnitTest assembleDebug --stacktrace
+        run: gradle testDebugUnitTest assembleRelease --stacktrace
 
       - name: Terbitkan APK
         if: env.KEYSTORE_FILE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk widget-cuaca.apk
+          cp app/build/outputs/apk/release/app-release.apk widget-cuaca.apk
           gh release create "v1.0.${{ github.run_number }}" widget-cuaca.apk \
             --title "Widget Cuaca 1.0.${{ github.run_number }}" \
             --notes "Unduh widget-cuaca.apk lalu pasang di HP." --latest
