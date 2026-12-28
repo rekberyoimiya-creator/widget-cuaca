@@ -27,6 +27,13 @@ class SkyTest {
     }
 
     @Test
+    fun village() {
+        assertEquals("Pejagan", villageFromLine("Jl. Raya, Pejagan, Kec. Jambesari, Bondowoso"))
+        assertEquals(null, villageFromLine("Jl. Raya No. 1, Kec. Jambesari, Bondowoso"))
+        assertEquals(null, villageFromLine("Kec. Jambesari, Bondowoso"))
+    }
+
+    @Test
     fun codes() {
         assertEquals(Condition.CLEAR, Condition.fromCode(0))
         assertEquals(Condition.RAIN, Condition.fromCode(81))

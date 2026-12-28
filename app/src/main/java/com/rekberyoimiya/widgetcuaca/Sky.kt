@@ -50,3 +50,12 @@ fun mascotFor(code: Int, temp: Int, phase: Phase): Mascot = when (Condition.from
     Condition.CLOUDY -> if (code == 3) Mascot.MENDUNG else Mascot.BERAWAN
     Condition.CLEAR -> if (temp >= 31 && phase != Phase.NIGHT) Mascot.PANAS else Mascot.NORMAL
 }
+
+/** Desa adalah bagian tepat sebelum "Kec." di alamat lengkap, jika bukan jalan atau kode. */
+fun villageFromLine(line: String?): String? {
+    val parts = line?.split(",")?.map { it.trim() } ?: return null
+    val kec = parts.indexOfFirst { it.startsWith("Kec") }
+    val name = parts.getOrNull(kec - 1) ?: return null
+    val isStreet = listOf("Jl", "Jalan", "Gg", "Dusun", "RT").any { name.startsWith(it) }
+    return name.takeUnless { isStreet || it.any { c -> c.isDigit() || c == '+' } }
+}

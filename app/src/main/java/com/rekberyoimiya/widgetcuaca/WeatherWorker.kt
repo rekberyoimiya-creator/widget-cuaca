@@ -12,7 +12,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -22,7 +21,7 @@ class WeatherWorker(context: Context, params: WorkerParameters) :
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val context = applicationContext
-        val place = Locator.locate(context, inputData.getBoolean(PRECISE, false))
+        val place = Locator.locate(context)
         val weather = place?.let { runCatching { OpenMeteo.fetch(it.lat, it.lon) }.getOrNull() }
         val message = when {
             place == null -> "Buka aplikasi untuk izinkan lokasi"
@@ -42,7 +41,6 @@ class WeatherWorker(context: Context, params: WorkerParameters) :
 
     companion object {
         val TICK = longPreferencesKey("tick")
-        private const val PRECISE = "precise"
         private const val PERIODIC = "weather-periodic"
         private const val NOW = "weather-now"
 
@@ -59,7 +57,6 @@ class WeatherWorker(context: Context, params: WorkerParameters) :
                 NOW,
                 ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<WeatherWorker>()
-                    .setInputData(workDataOf(PRECISE to true))
                     .build(),
             )
         }
