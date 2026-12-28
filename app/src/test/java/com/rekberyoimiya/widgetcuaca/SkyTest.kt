@@ -18,9 +18,12 @@ class SkyTest {
     }
 
     @Test
-    fun track() {
-        assertEquals(Track(true, 0.5f), trackAt(12 * 3600L, sunrise, sunset))
-        assertEquals(Track(false, 0.5f), trackAt(0L, sunrise, sunset))
+    fun mascots() {
+        assertEquals(Mascot.PANAS, mascotFor(0, 33, Phase.DAY))
+        assertEquals(Mascot.NORMAL, mascotFor(0, 33, Phase.NIGHT))
+        assertEquals(Mascot.BERAWAN, mascotFor(2, 28, Phase.DAY))
+        assertEquals(Mascot.MENDUNG, mascotFor(3, 28, Phase.DAY))
+        assertEquals(Mascot.BADAI, mascotFor(95, 25, Phase.DAY))
     }
 
     @Test

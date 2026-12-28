@@ -1,6 +1,8 @@
 package com.rekberyoimiya.widgetcuaca
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -10,7 +12,6 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
@@ -23,6 +24,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -33,6 +35,7 @@ import kotlin.concurrent.thread
 private const val REPO = "rekberyoimiya-creator/widget-cuaca"
 
 class MainActivity : Activity() {
+    private var bob: ObjectAnimator? = null
     // Disimpan sebagai properti karena SharedPreferences hanya memegang referensi lemah.
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> render() }
 
@@ -97,7 +100,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(24))
         }
-        content.addView(text(snapshot?.place ?: "Widget Cuaca", 22f, bold = true))
+        content.addView(text(snapshot?.place ?: "Widget Cuaca", 20f, bold = true))
         content.addView(
             text(
                 when {
@@ -105,66 +108,71 @@ class MainActivity : Activity() {
                     snapshot != null -> "Diperbarui ${clock(snapshot.updated)}"
                     else -> "Memuat cuaca…"
                 },
-                14f,
+                13f,
             ),
         )
-
         if (weather != null) {
             content.addView(
-                text("${weather.temp}°", 112f).apply {
+                text("${weather.temp}°", 96f).apply {
                     typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                     includeFontPadding = false
                 },
-                params(top = 24),
+                params(top = 16),
             )
-            content.addView(text(condition.label, 24f))
-            content.addView(text("↑${weather.max}°  ↓${weather.min}°", 16f))
+            content.addView(
+                text("${condition.label}  ·  ↑${weather.max}°  ↓${weather.min}°", 16f),
+            )
         }
-        // Mendorong detail dan tombol ke area bukit, dekat ibu jari.
-        content.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+
+        // Mascot mengisi sisa ruang dan bergerak naik-turun pelan.
+        val mascot = ImageView(this).apply {
+            val pose = weather?.let { mascotFor(it.code, it.temp, phase) } ?: Mascot.NORMAL
+            setImageResource(mascotImage(pose))
+            contentDescription = null
+            minimumHeight = dp(220)
+        }
+        content.addView(mascot, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        bob?.cancel()
+        bob = ObjectAnimator.ofFloat(mascot, View.TRANSLATION_Y, 0f, -dp(8).toFloat()).apply {
+            duration = 1600
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
 
         if (weather != null) {
-            val stats = LinearLayout(this)
+            val stats = LinearLayout(this).apply {
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(16).toFloat()
+                    setColor(0x1FFFFFFF)
+                }
+            }
             listOf(
                 "Terasa" to "${weather.feels}°",
                 "Lembap" to "${weather.humidity}%",
                 "Angin" to "${weather.wind} km/j",
             ).forEach { (label, value) ->
-                val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                column.addView(text(value, 20f))
+                val column = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                }
+                column.addView(text(value, 18f))
                 column.addView(text(label, 13f))
                 stats.addView(column, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             }
-            content.addView(stats, params(top = 24))
-
-            val day = trackAt(now, weather.sunrise, weather.sunset).isDay
-            val rise = "Terbit ${clock(weather.sunrise * 1000)}"
-            val set = "Terbenam ${clock(weather.sunset * 1000)}"
-            val ends = LinearLayout(this)
-            ends.addView(text(if (day) rise else set, 13f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            ends.addView(text(if (day) set else rise, 13f))
-            content.addView(ends, params(top = 16))
+            content.addView(stats, params(top = 16))
         }
 
         addActions(content)
 
-        val metrics = resources.displayMetrics
-        val root = FrameLayout(this).apply {
-            background = BitmapDrawable(
-                resources,
-                scene(
-                    metrics.widthPixels / 2,
-                    metrics.heightPixels / 2,
-                    condition,
-                    phase,
-                    weather?.let { trackAt(now, it.sunrise, it.sunset) },
-                ),
+        val root = FrameLayout(this).apply { background = sky(condition, phase) }
+        Looks.animation(condition, phase)?.let {
+            root.addView(
+                layoutInflater.inflate(it, root, false),
+                FrameLayout.LayoutParams(MATCH_PARENT, dp(280)),
             )
         }
-        root.addView(
-            layoutInflater.inflate(Looks.animation(condition, phase), root, false),
-            FrameLayout.LayoutParams(MATCH_PARENT, dp(280)),
-        )
         root.addView(
             ScrollView(this).apply {
                 fitsSystemWindows = true

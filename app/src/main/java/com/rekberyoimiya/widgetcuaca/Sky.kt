@@ -40,12 +40,13 @@ fun phaseAt(now: Long, sunrise: Long, sunset: Long): Phase {
     }
 }
 
-data class Track(val isDay: Boolean, val fraction: Float)
+enum class Mascot { NORMAL, HUJAN, SALJU, PANAS, BERAWAN, MENDUNG, BADAI }
 
-/** Sejauh mana siang (atau malam) sudah berjalan, 0..1. */
-fun trackAt(now: Long, sunrise: Long, sunset: Long): Track {
-    val since = Math.floorMod(now - sunrise, DAY_SECONDS)
-    val dayLength = Math.floorMod(sunset - sunrise, DAY_SECONDS).coerceAtLeast(1)
-    return if (since <= dayLength) Track(true, since.toFloat() / dayLength)
-    else Track(false, (since - dayLength).toFloat() / (DAY_SECONDS - dayLength))
+fun mascotFor(code: Int, temp: Int, phase: Phase): Mascot = when (Condition.fromCode(code)) {
+    Condition.STORM -> Mascot.BADAI
+    Condition.RAIN -> Mascot.HUJAN
+    Condition.SNOW -> Mascot.SALJU
+    Condition.FOG -> Mascot.MENDUNG
+    Condition.CLOUDY -> if (code == 3) Mascot.MENDUNG else Mascot.BERAWAN
+    Condition.CLEAR -> if (temp >= 31 && phase != Phase.NIGHT) Mascot.PANAS else Mascot.NORMAL
 }

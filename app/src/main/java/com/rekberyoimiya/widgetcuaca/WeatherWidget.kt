@@ -1,6 +1,9 @@
 package com.rekberyoimiya.widgetcuaca
 
 import android.content.Context
+import androidx.core.graphics.drawable.toBitmap
+import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.width
 import androidx.glance.layout.size
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.LocalSize
@@ -62,19 +65,13 @@ class WeatherWidget : GlanceAppWidget() {
         val weather = snapshot?.weather
         val condition = weather?.let { Condition.fromCode(it.code) } ?: Condition.CLOUDY
         val phase = weather?.let { phaseAt(now, it.sunrise, it.sunset) } ?: Phase.DAY
-        val tall = size.height >= 160.dp
-
         val density = context.resources.displayMetrics.density
-        // Dibatasi 600 px agar muat dalam batas memori RemoteViews.
-        val scale = minOf(density, 600f / size.width.value)
-        val background = scene(
-            (size.width.value * scale).toInt().coerceAtLeast(1),
-            (size.height.value * scale).toInt().coerceAtLeast(1),
-            condition,
-            phase,
-            weather?.let { trackAt(now, it.sunrise, it.sunset) },
-            corner = 24 * scale,
-        )
+        val width = (size.width.value * density).toInt().coerceIn(1, 600)
+        val height = (width * size.height.value / size.width.value).toInt().coerceAtLeast(1)
+        val background = sky(condition, phase, 24 * width / size.width.value)
+            .toBitmap(width, height)
+        val tall = size.height >= 160.dp
+        val mascot = weather?.let { mascotFor(it.code, it.temp, phase) } ?: Mascot.NORMAL
 
         Box(
             modifier = GlanceModifier
@@ -84,77 +81,63 @@ class WeatherWidget : GlanceAppWidget() {
                 .background(ImageProvider(background))
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
-            AndroidRemoteViews(
-                remoteViews = RemoteViews(context.packageName, Looks.animation(condition, phase)),
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-            Column(
-                modifier = GlanceModifier.fillMaxSize()
-                    .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-            ) {
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+            Looks.animation(condition, phase)?.let {
+                AndroidRemoteViews(
+                    remoteViews = RemoteViews(context.packageName, it),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
+            Row(modifier = GlanceModifier.fillMaxSize()) {
+                Column(
+                    modifier = GlanceModifier.defaultWeight().fillMaxHeight()
+                        .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
                 ) {
-                    val time = snapshot?.let { clock(it.updated) }
                     Text(
-                        when {
-                            snapshot == null -> "Cuaca"
-                            message.isEmpty() -> "${snapshot.place} · $time"
-                            else -> "Data lama · $time"
-                        },
+                        snapshot?.place ?: "Cuaca",
                         style = style(13, FontWeight.Medium),
                         maxLines = 1,
-                        modifier = GlanceModifier.defaultWeight(),
                     )
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = GlanceModifier.size(48.dp)
-                            .clickable(actionRunCallback<RefreshAction>()),
-                    ) {
-                        Image(
-                            ImageProvider(R.drawable.ic_refresh),
-                            contentDescription = "Perbarui cuaca",
-                            modifier = GlanceModifier.size(18.dp),
-                        )
-                    }
-                }
-                if (weather == null) {
-                    Text(message.ifEmpty { "Memuat cuaca…" }, style = style(14))
-                } else {
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth().padding(end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Spacer(GlanceModifier.defaultWeight())
+                    if (weather == null) {
+                        Text(message.ifEmpty { "Memuat cuaca…" }, style = style(13))
+                    } else {
                         Text("${weather.temp}°", style = style(44, FontWeight.Medium))
-                        Column(modifier = GlanceModifier.defaultWeight().padding(start = 12.dp)) {
-                            Text(condition.label, style = style(15, FontWeight.Medium), maxLines = 1)
-                            Text("↑${weather.max}°  ↓${weather.min}°", style = style(13), maxLines = 1)
-                        }
-                    }
-                    if (tall) {
-                        Spacer(GlanceModifier.defaultWeight())
+                        Text(condition.label, style = style(14, FontWeight.Medium), maxLines = 1)
                         Text(
-                            "Terasa ${weather.feels}° · Lembap ${weather.humidity}% · " +
-                                "Angin ${weather.wind} km/j",
+                            if (message.isEmpty()) "↑${weather.max}°  ↓${weather.min}°"
+                            else "Data lama ${clock(snapshot.updated)}",
                             style = style(12),
                             maxLines = 1,
                         )
-                        val day = trackAt(now, weather.sunrise, weather.sunset).isDay
-                        Row(modifier = GlanceModifier.fillMaxWidth().padding(end = 8.dp)) {
-                            val start = if (day) weather.sunrise else weather.sunset
-                            val end = if (day) weather.sunset else weather.sunrise
+                        if (tall) {
                             Text(
-                                (if (day) "Terbit " else "Terbenam ") + clock(start * 1000),
-                                style = style(11),
-                                modifier = GlanceModifier.defaultWeight(),
-                            )
-                            Text(
-                                (if (day) "Terbenam " else "Terbit ") + clock(end * 1000),
-                                style = style(11),
+                                "Terasa ${weather.feels}° · ${weather.humidity}%",
+                                style = style(12),
+                                maxLines = 1,
                             )
                         }
                     }
+                }
+                Image(
+                    ImageProvider(mascotImage(mascot)),
+                    contentDescription = null,
+                    modifier = GlanceModifier
+                        .width((size.width.value * 0.45f).dp)
+                        .fillMaxHeight()
+                        .padding(top = 8.dp, bottom = 4.dp, end = 8.dp),
+                )
+            }
+            Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = GlanceModifier.size(48.dp)
+                        .clickable(actionRunCallback<RefreshAction>()),
+                ) {
+                    Image(
+                        ImageProvider(R.drawable.ic_refresh),
+                        contentDescription = "Perbarui cuaca",
+                        modifier = GlanceModifier.size(16.dp),
+                    )
                 }
             }
         }
