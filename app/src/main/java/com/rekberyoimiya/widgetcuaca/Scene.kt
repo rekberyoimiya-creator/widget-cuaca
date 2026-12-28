@@ -1,21 +1,77 @@
 package com.rekberyoimiya.widgetcuaca
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 
-/** Latar polos dua warna; mascot yang jadi pusat perhatian. */
-fun sky(condition: Condition, phase: Phase, corner: Float = 0f): GradientDrawable {
-    val colors = when {
-        condition == Condition.STORM -> intArrayOf(0xFF1F2135.toInt(), 0xFF3D4163.toInt())
-        phase == Phase.NIGHT -> intArrayOf(0xFF0D1330.toInt(), 0xFF2C3A6B.toInt())
-        condition == Condition.RAIN -> intArrayOf(0xFF2F4A63.toInt(), 0xFF4F6F8A.toInt())
-        condition != Condition.CLEAR -> intArrayOf(0xFF516980.toInt(), 0xFF7A91A6.toInt())
-        phase == Phase.DAWN -> intArrayOf(0xFF6A5A93.toInt(), 0xFFC97F7C.toInt())
-        phase == Phase.DUSK -> intArrayOf(0xFF6E4474.toInt(), 0xFFCF7A5C.toInt())
-        else -> intArrayOf(0xFF2272B9.toInt(), 0xFF5AA3D6.toInt())
+fun backgroundImage(phase: Phase): Int = when (phase) {
+    Phase.DAWN -> R.drawable.bg_dawn
+    Phase.DAY -> R.drawable.bg_day
+    Phase.DUSK -> R.drawable.bg_dusk
+    Phase.NIGHT -> R.drawable.bg_night
+}
+
+/** Lapisan warna di atas lukisan sesuai cuaca. */
+fun weatherTint(condition: Condition): Int = when (condition) {
+    Condition.CLEAR -> 0x00000000
+    Condition.CLOUDY -> 0x5969798A
+    Condition.FOG -> 0x80A9B2BA.toInt()
+    Condition.RAIN -> 0x8C2C4158.toInt()
+    Condition.SNOW -> 0x738FA3BC
+    Condition.STORM -> 0xA6141628.toInt()
+}
+
+/** Penggelapan di atas supaya teks putih terbaca di langit pucat. */
+fun topShade(): GradientDrawable = GradientDrawable(
+    GradientDrawable.Orientation.TOP_BOTTOM,
+    intArrayOf(0x73000000, 0x40000000, 0x00000000),
+)
+
+/** Latar widget: potongan bagian bawah lukisan (bukit), sudut membulat. */
+fun widgetBackground(
+    context: Context,
+    width: Int,
+    height: Int,
+    condition: Condition,
+    phase: Phase,
+    corner: Float,
+): Bitmap {
+    val source = BitmapFactory.decodeResource(context.resources, backgroundImage(phase))
+    val cropWidth = minOf(source.width, source.height * width / height)
+    val cropHeight = minOf(source.height, cropWidth * height / width)
+    val left = (source.width - cropWidth) / 2
+    val flat = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(flat)
+    val bounds = Rect(0, 0, width, height)
+    canvas.drawBitmap(
+        source,
+        Rect(left, source.height - cropHeight, left + cropWidth, source.height),
+        bounds,
+        Paint(Paint.FILTER_BITMAP_FLAG),
+    )
+    canvas.drawColor(weatherTint(condition))
+    // Teks ada di kiri, jadi sisi kiri digelapkan.
+    val shade = Paint().apply {
+        shader = LinearGradient(
+            0f, 0f, width * 0.75f, 0f, 0x80000000.toInt(), 0, Shader.TileMode.CLAMP,
+        )
     }
-    return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors).apply {
-        cornerRadius = corner
+    canvas.drawRect(bounds, shade)
+
+    val rounded = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = BitmapShader(flat, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
     }
+    Canvas(rounded).drawRoundRect(RectF(bounds), corner, corner, paint)
+    return rounded
 }
 
 fun mascotImage(mascot: Mascot): Int = when (mascot) {

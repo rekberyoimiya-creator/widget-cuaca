@@ -1,8 +1,6 @@
 package com.rekberyoimiya.widgetcuaca
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.width
 import androidx.glance.layout.size
@@ -69,11 +67,9 @@ class WeatherWidget : GlanceAppWidget() {
         val density = context.resources.displayMetrics.density
         val width = (size.width.value * density).toInt().coerceIn(1, 600)
         val height = (width * size.height.value / size.width.value).toInt().coerceAtLeast(1)
-        val background = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        sky(condition, phase, 24 * width / size.width.value).apply {
-            setBounds(0, 0, width, height)
-            draw(Canvas(background))
-        }
+        val background = widgetBackground(
+            context, width, height, condition, phase, 24 * width / size.width.value,
+        )
         val tall = size.height >= 160.dp
         val mascot = weather?.let { mascotFor(it.code, it.temp, phase) } ?: Mascot.NORMAL
 

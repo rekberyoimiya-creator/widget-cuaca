@@ -145,7 +145,7 @@ class MainActivity : Activity() {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(16).toFloat()
-                    setColor(0x1FFFFFFF)
+                    setColor(0x80101828.toInt())
                 }
             }
             listOf(
@@ -166,7 +166,20 @@ class MainActivity : Activity() {
 
         addActions(content)
 
-        val root = FrameLayout(this).apply { background = sky(condition, phase) }
+        val root = FrameLayout(this)
+        val painting = ImageView(this).apply {
+            setImageResource(backgroundImage(phase))
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        root.addView(painting, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.addView(
+            View(this).apply { setBackgroundColor(weatherTint(condition)) },
+            FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT),
+        )
+        root.addView(
+            View(this).apply { background = topShade() },
+            FrameLayout.LayoutParams(MATCH_PARENT, resources.displayMetrics.heightPixels / 2),
+        )
         Looks.animation(condition, phase)?.let {
             root.addView(
                 layoutInflater.inflate(it, root, false),
@@ -244,7 +257,7 @@ class MainActivity : Activity() {
         setTextColor(if (primary) 0xFF14213D.toInt() else Color.WHITE)
         val shape = GradientDrawable().apply {
             cornerRadius = dp(16).toFloat()
-            setColor(if (primary) Color.WHITE else 0x26FFFFFF)
+            setColor(if (primary) Color.WHITE else 0x80101828.toInt())
         }
         background = RippleDrawable(ColorStateList.valueOf(0x33888888), shape, null)
         setOnClickListener(action)
