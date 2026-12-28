@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+<ProgressBar xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent" android:layout_height="match_parent"
-  android:autoStart="true" android:flipInterval="800" android:inAnimation="@android:anim/fade_in" android:outAnimation="@android:anim/fade_out">
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_0" />
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_1" />
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_2" />
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_3" />
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_4" />
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_5" />
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_6" />
-  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:src="@drawable/fx_sun_7" />
-</ViewFlipper>
+  android:indeterminate="true" android:indeterminateOnly="false"
+  android:indeterminateDrawable="@drawable/avd_sun"
+  android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+  android:importantForAccessibility="no" />

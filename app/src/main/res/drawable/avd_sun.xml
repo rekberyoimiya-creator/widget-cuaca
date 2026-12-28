@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="250dp" android:height="125dp" android:viewportWidth="200" android:viewportHeight="100"><group android:name="s" android:pivotX="185" android:pivotY="8"><path android:pathData="M133,8a52,52 0 1,0 104,0a52,52 0 1,0 -104,0z" android:fillColor="#14FFE08A" /><path android:pathData="M151,8a34,34 0 1,0 68,0a34,34 0 1,0 -68,0z" android:fillColor="#1FFFE08A" /></group></vector>
+  </aapt:attr>
+  <target android:name="s"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="scaleX" android:valueFrom="0.92" android:valueTo="1.1" android:valueType="floatType" android:duration="4000" android:startOffset="0" android:repeatCount="-1" android:repeatMode="reverse" android:interpolator="@android:anim/accelerate_decelerate_interpolator" /><objectAnimator android:propertyName="scaleY" android:valueFrom="0.92" android:valueTo="1.1" android:valueType="floatType" android:duration="4000" android:startOffset="0" android:repeatCount="-1" android:repeatMode="reverse" android:interpolator="@android:anim/accelerate_decelerate_interpolator" /></set></aapt:attr></target>
+</animated-vector>
