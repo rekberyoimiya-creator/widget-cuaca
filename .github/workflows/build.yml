@@ -23,25 +23,22 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      # Kunci tanda tangan yang sama antar build, agar APK baru bisa menimpa yang lama.
-      - uses: actions/cache@v5
-        with:
-          path: ~/.android/debug.keystore
-          key: debug-keystore-v1
-
-      - name: Buat kunci jika belum ada
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ ! -f ~/.android/debug.keystore ]; then
-            mkdir -p ~/.android
-            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android \
-              -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
-              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -di > "$RUNNER_TEMP/app.p12"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/app.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret KEYSTORE_B64 belum ada, APK tidak diterbitkan."
           fi
 
       - name: Tes dan build
         run: gradle testDebugUnitTest assembleDebug --stacktrace
 
       - name: Terbitkan APK
+        if: env.KEYSTORE_FILE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

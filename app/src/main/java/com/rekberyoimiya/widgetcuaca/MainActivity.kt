@@ -26,14 +26,38 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.json.JSONObject
+import java.net.URL
+import kotlin.concurrent.thread
+
+private const val REPO = "rekberyoimiya-creator/widget-cuaca"
 
 class MainActivity : Activity() {
     // Disimpan sebagai properti karena SharedPreferences hanya memegang referensi lemah.
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> render() }
 
+    private var updateTag: String? = null
+
+    /** Membandingkan nomor rilis terbaru di GitHub dengan versi terpasang. */
+    private fun checkUpdate() = thread {
+        val tag = runCatching {
+            JSONObject(URL("https://api.github.com/repos/$REPO/releases/latest").readText())
+                .getString("tag_name")
+        }.getOrNull() ?: return@thread
+        val installed = packageManager.getPackageInfo(packageName, 0).versionName
+        val latest = tag.substringAfterLast('.').toIntOrNull() ?: return@thread
+        if (latest > (installed?.substringAfterLast('.')?.toIntOrNull() ?: return@thread)) {
+            runOnUiThread {
+                updateTag = tag
+                render()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WeatherWorker.refreshNow(this)
+        checkUpdate()
     }
 
     override fun onResume() {
@@ -174,6 +198,15 @@ class MainActivity : Activity() {
                     },
                     params(top = 32),
                 )
+        }
+        updateTag?.let { tag ->
+            val url = "https://github.com/$REPO/releases/download/$tag/widget-cuaca.apk"
+            content.addView(
+                button("Unduh pembaruan $tag", true) {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                },
+                params(top = 12),
+            )
         }
         content.addView(
             button("Perbarui cuaca", false) { WeatherWorker.refreshNow(this) },

@@ -13,4 +13,5 @@ Warna latar mengikuti cuaca dan waktu (fajar, siang, senja, malam), dengan anima
 ## Catatan
 
 - Data diperbarui sekitar tiap 15 menit; penghemat baterai bisa menundanya. Tombol segarkan memperbarui manual.
-- Jika APK baru menolak dipasang (tanda tangan berbeda), hapus dulu aplikasi lama.
+- Aplikasi menampilkan tombol **Unduh pembaruan** jika ada rilis baru.
+- APK hanya diterbitkan jika secret `KEYSTORE_B64` (kunci tanda tangan) sudah diisi di **Settings → Secrets and variables → Actions**.
