@@ -1,6 +1,7 @@
 package com.rekberyoimiya.widgetcuaca
 
 import android.content.Context
+import androidx.glance.layout.height
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.width
 import androidx.glance.layout.size
@@ -64,12 +65,6 @@ class WeatherWidget : GlanceAppWidget() {
         val weather = snapshot?.weather
         val condition = weather?.let { Condition.fromCode(it.code) } ?: Condition.CLOUDY
         val phase = weather?.let { phaseAt(now, it.sunrise, it.sunset) } ?: Phase.DAY
-        val density = context.resources.displayMetrics.density
-        val width = (size.width.value * density).toInt().coerceIn(1, 600)
-        val height = (width * size.height.value / size.width.value).toInt().coerceAtLeast(1)
-        val background = widgetBackground(
-            context, width, height, condition, phase, 24 * width / size.width.value,
-        )
         val tall = size.height >= 160.dp
         val mascot = weather?.let { mascotFor(it.code, it.temp, phase) } ?: Mascot.NORMAL
 
@@ -78,25 +73,33 @@ class WeatherWidget : GlanceAppWidget() {
                 .fillMaxSize()
                 .appWidgetBackground()
                 .cornerRadius(24.dp)
-                .background(ImageProvider(background))
+                .background(ImageProvider(R.drawable.widget_bg))
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
-            Looks.animation(condition, phase)?.let {
-                AndroidRemoteViews(
-                    remoteViews = RemoteViews(context.packageName, it),
-                    modifier = GlanceModifier.fillMaxSize(),
-                )
-            }
             Row(modifier = GlanceModifier.fillMaxSize()) {
                 Column(
                     modifier = GlanceModifier.defaultWeight().fillMaxHeight()
                         .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
                 ) {
-                    Text(
-                        snapshot?.place ?: "Cuaca",
-                        style = style(13, FontWeight.Medium),
-                        maxLines = 1,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            snapshot?.place ?: "Cuaca",
+                            style = style(13, FontWeight.Medium),
+                            maxLines = 1,
+                            modifier = GlanceModifier.defaultWeight(),
+                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = GlanceModifier.size(32.dp)
+                                .clickable(actionRunCallback<RefreshAction>()),
+                        ) {
+                            Image(
+                                ImageProvider(R.drawable.ic_refresh),
+                                contentDescription = "Perbarui cuaca",
+                                modifier = GlanceModifier.size(16.dp),
+                            )
+                        }
+                    }
                     Spacer(GlanceModifier.defaultWeight())
                     if (weather == null) {
                         Text(message.ifEmpty { "Memuat cuaca…" }, style = style(13))
@@ -118,25 +121,23 @@ class WeatherWidget : GlanceAppWidget() {
                         }
                     }
                 }
-                Image(
-                    ImageProvider(mascotImage(mascot)),
-                    contentDescription = null,
-                    modifier = GlanceModifier
-                        .width((size.width.value * 0.45f).dp)
-                        .fillMaxHeight()
-                        .padding(top = 8.dp, bottom = 4.dp, end = 8.dp),
-                )
-            }
-            Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = GlanceModifier.size(48.dp)
-                        .clickable(actionRunCallback<RefreshAction>()),
+                Column(
+                    modifier = GlanceModifier.width((size.width.value * 0.42f).dp)
+                        .fillMaxHeight().padding(top = 4.dp, bottom = 4.dp, end = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    AndroidRemoteViews(
+                        remoteViews = RemoteViews(
+                            context.packageName,
+                            Looks.animation(weather?.code, phase),
+                        ),
+                        modifier = GlanceModifier.fillMaxWidth()
+                            .height((size.height.value * 0.3f).dp),
+                    )
                     Image(
-                        ImageProvider(R.drawable.ic_refresh),
-                        contentDescription = "Perbarui cuaca",
-                        modifier = GlanceModifier.size(16.dp),
+                        ImageProvider(mascotImage(mascot)),
+                        contentDescription = null,
+                        modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                     )
                 }
             }
@@ -144,7 +145,7 @@ class WeatherWidget : GlanceAppWidget() {
     }
 
     private fun style(size: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
-        color = ColorProvider(Color.White),
+        color = ColorProvider(Color(0xFF14213D)),
         fontSize = size.sp,
         fontWeight = weight,
     )

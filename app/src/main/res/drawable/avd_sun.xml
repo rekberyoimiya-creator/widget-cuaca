@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="100dp" android:height="70dp" android:viewportWidth="100" android:viewportHeight="70"><group android:name="rays" android:pivotX="50" android:pivotY="35"><path android:pathData="M72.0,35.0L78.0,35.0M65.6,50.6L69.8,54.8M50.0,57.0L50.0,63.0M34.4,50.6L30.2,54.8M28.0,35.0L22.0,35.0M34.4,19.4L30.2,15.2M50.0,13.0L50.0,7.0M65.6,19.4L69.8,15.2" android:strokeColor="#FFB300" android:strokeWidth="3.5" android:strokeLineCap="round" /></group><path android:pathData="M33,35a17,17 0 1,0 34,0a17,17 0 1,0 -34,0z" android:fillColor="#FFC928" /></vector>
+  </aapt:attr>
+  <target android:name="rays"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="rotation" android:valueFrom="0" android:valueTo="45" android:valueType="floatType" android:duration="3000" android:repeatCount="-1" android:repeatMode="restart" android:interpolator="@android:anim/linear_interpolator" /></set></aapt:attr></target>
+</animated-vector>

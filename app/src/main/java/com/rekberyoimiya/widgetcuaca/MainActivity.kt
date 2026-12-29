@@ -34,6 +34,8 @@ import kotlin.concurrent.thread
 
 private const val REPO = "rekberyoimiya-creator/widget-cuaca"
 
+private val INK = 0xFF14213D.toInt()
+
 class MainActivity : Activity() {
     private var bob: ObjectAnimator? = null
     // Disimpan sebagai properti karena SharedPreferences hanya memegang referensi lemah.
@@ -124,6 +126,10 @@ class MainActivity : Activity() {
             )
         }
 
+        val icon = FrameLayout(this)
+        layoutInflater.inflate(Looks.animation(weather?.code, phase), icon, true)
+        content.addView(icon, params(height = dp(120), top = 8))
+
         // Mascot mengisi sisa ruang dan bergerak naik-turun pelan.
         val mascot = ImageView(this).apply {
             val pose = weather?.let { mascotFor(it.code, it.temp, phase) } ?: Mascot.NORMAL
@@ -145,7 +151,7 @@ class MainActivity : Activity() {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(16).toFloat()
-                    setColor(0x80101828.toInt())
+                    setColor(0xFFF1F4F8.toInt())
                 }
             }
             listOf(
@@ -166,34 +172,7 @@ class MainActivity : Activity() {
 
         addActions(content)
 
-        val root = FrameLayout(this)
-        val painting = ImageView(this).apply {
-            setImageResource(backgroundImage(phase))
-            scaleType = ImageView.ScaleType.CENTER_CROP
-        }
-        root.addView(painting, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        root.addView(
-            View(this).apply { setBackgroundColor(weatherTint(condition)) },
-            FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT),
-        )
-        if (isWet(condition)) {
-            val drops = ImageView(this).apply {
-                setImageResource(R.drawable.drops)
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            root.addView(drops, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        }
-        root.addView(
-            View(this).apply { background = topShade() },
-            FrameLayout.LayoutParams(MATCH_PARENT, resources.displayMetrics.heightPixels / 2),
-        )
-        Looks.animation(condition, phase)?.let {
-            root.addView(
-                layoutInflater.inflate(it, root, false),
-                FrameLayout.LayoutParams(MATCH_PARENT, dp(280)),
-            )
-        }
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         root.addView(
             ScrollView(this).apply {
                 fitsSystemWindows = true
@@ -252,7 +231,7 @@ class MainActivity : Activity() {
     private fun text(value: String, size: Float, bold: Boolean = false) = TextView(this).apply {
         text = value
         textSize = size
-        setTextColor(Color.WHITE)
+        setTextColor(INK)
         if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
@@ -262,10 +241,10 @@ class MainActivity : Activity() {
         textSize = 16f
         minHeight = dp(52)
         stateListAnimator = null
-        setTextColor(if (primary) 0xFF14213D.toInt() else Color.WHITE)
+        setTextColor(if (primary) Color.WHITE else INK)
         val shape = GradientDrawable().apply {
             cornerRadius = dp(16).toFloat()
-            setColor(if (primary) Color.WHITE else 0x80101828.toInt())
+            setColor(if (primary) INK else 0xFFF1F4F8.toInt())
         }
         background = RippleDrawable(ColorStateList.valueOf(0x33888888), shape, null)
         setOnClickListener(action)

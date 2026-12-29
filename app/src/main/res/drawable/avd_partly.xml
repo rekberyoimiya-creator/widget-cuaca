@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="100dp" android:height="70dp" android:viewportWidth="100" android:viewportHeight="70"><group android:name="rays" android:pivotX="62" android:pivotY="26"><path android:pathData="M80.0,26.0L86.0,26.0M74.7,38.7L79.0,43.0M62.0,44.0L62.0,50.0M49.3,38.7L45.0,43.0M44.0,26.0L38.0,26.0M49.3,13.3L45.0,9.0M62.0,8.0L62.0,2.0M74.7,13.3L79.0,9.0" android:strokeColor="#FFB300" android:strokeWidth="3.5" android:strokeLineCap="round" /></group><path android:pathData="M49,26a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z" android:fillColor="#FFC928" /><group android:name="c"><path android:pathData="M14,48a10,10 0 1,0 20,0a10,10 0 1,0 -20,0zM23,41a14,14 0 1,0 28,0a14,14 0 1,0 -28,0zM42,48a10,10 0 1,0 20,0a10,10 0 1,0 -20,0zM24,48v10h28v-10z" android:fillColor="#B8CBE0" /></group></vector>
+  </aapt:attr>
+  <target android:name="rays"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="rotation" android:valueFrom="0" android:valueTo="45" android:valueType="floatType" android:duration="3000" android:repeatCount="-1" android:repeatMode="restart" android:interpolator="@android:anim/linear_interpolator" /></set></aapt:attr></target>
+  <target android:name="c"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="-5" android:valueTo="5" android:valueType="floatType" android:duration="3500" android:repeatCount="-1" android:repeatMode="reverse" android:interpolator="@android:anim/accelerate_decelerate_interpolator" /></set></aapt:attr></target>
+</animated-vector>
