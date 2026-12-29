@@ -137,7 +137,7 @@ const glCanvas=document.getElementById("glCanvas");
 const fxCanvas=document.getElementById("fxCanvas");
 const fxCtx=fxCanvas.getContext("2d");
 let width=innerWidth,height=innerHeight,dpr=1,userIntensity=1,vis,night=false;
-      const gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "high-performance" });
+      const gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
       let glUniforms = {};
 
       if (gl) {
@@ -205,29 +205,6 @@ let width=innerWidth,height=innerHeight,dpr=1,userIntensity=1,vis,night=false;
             return value;
           }
 
-          // Worley-like cellular puff noise 3D ringan (untuk detail kembang kol di tepi)
-          float worleyPuff(vec3 p) {
-            vec3 i = floor(p);
-            vec3 f = fract(p);
-            float minDist = 1.0;
-            for (int z = -1; z <= 1; z++) {
-              for (int y = -1; y <= 1; y++) {
-                for (int x = -1; x <= 1; x++) {
-                  vec3 neighbor = vec3(float(x), float(y), float(z));
-                  vec3 cell = i + neighbor;
-                  vec3 pt = vec3(
-                    hash13(cell),
-                    hash13(cell + vec3(17.1, 31.7, 11.3)),
-                    hash13(cell + vec3(5.9, 13.4, 29.2))
-                  );
-                  float d = length(neighbor + pt - f);
-                  minDist = min(minDist, d);
-                }
-              }
-            }
-            return clamp(1.0 - minDist, 0.0, 1.0);
-          }
-
           // Pemetaan kepadatan awan 3D (Perlin-Worley style + Altitude Gradient)
           float sampleCloudDensity(vec3 p) {
             // Rentang ketinggian lapisan awan: y dari 1.25 (dasar datar) ke 3.65 (puncak)
@@ -241,10 +218,10 @@ let width=innerWidth,height=innerHeight,dpr=1,userIntensity=1,vis,night=false;
             vec3 q = p * 0.8 + wind;
 
             float fbm = billowedFbm(q);
-            float worley = worleyPuff(q * 1.15 + vec3(2.4, -0.8, 1.9));
+            float puff = noise3(q * 1.9 + vec3(2.4, -0.8, 1.9));
 
-            // Gabungan Perlin-Worley untuk siluet cumulus tebal & fluffy
-            float shape = mix(fbm, worley, 0.36) * baseShape;
+            // Gabungan dua noise untuk siluet cumulus tebal & fluffy
+            float shape = mix(fbm, puff, 0.36) * baseShape;
 
             // Threshold mengikuti kepadatan (uCoverage)
             float threshold = mix(0.68, 0.16, clamp(uCoverage, 0.05, 0.96));
@@ -274,8 +251,8 @@ let width=innerWidth,height=innerHeight,dpr=1,userIntensity=1,vis,night=false;
           // Light Marching menuju matahari untuk menghitung ketebalan optik (optical depth)
           float lightMarch(vec3 pos, vec3 sunDir) {
             float totalDensity = 0.0;
-            float stepSize = 0.42;
-            for (int i = 0; i < 4; i++) {
+            float stepSize = 0.7;
+            for (int i = 0; i < 2; i++) {
               pos += sunDir * stepSize;
               totalDensity += sampleCloudDensity(pos) * stepSize;
               stepSize *= 1.35;
@@ -310,11 +287,11 @@ let width=innerWidth,height=innerHeight,dpr=1,userIntensity=1,vis,night=false;
               tMax = min(tMax, 28.0);
 
               if (tMax > tMin) {
-                const int STEPS = 16;
+                const int STEPS = 10;
                 float stepLen = (tMax - tMin) / float(STEPS);
 
                 // Dithering kecil per piksel agar tidak muncul banding
-                float jitter = hash13(vec3(gl_FragCoord.xy, fract(uTime)));
+                float jitter = 0.35 + 0.3 * hash13(vec3(gl_FragCoord.xy, 0.0));
                 float t = tMin + stepLen * jitter;
 
                 float transmittance = 1.0;
@@ -642,7 +619,7 @@ function drawStars(t){
 }
 function resize(){
   width=innerWidth;height=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
-  glCanvas.width=Math.max(1,Math.floor(width*0.55));glCanvas.height=Math.max(1,Math.floor(height*0.55));
+  glCanvas.width=Math.max(1,Math.floor(width*0.4));glCanvas.height=Math.max(1,Math.floor(height*0.4));
   if(gl) gl.viewport(0,0,glCanvas.width,glCanvas.height);
   fxCanvas.width=Math.floor(width*dpr);fxCanvas.height=Math.floor(height*dpr);
   fxCtx.setTransform(dpr,0,0,dpr,0,0);
@@ -651,8 +628,8 @@ function resize(){
 let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
-  if(now-last<32) return;              // cukup 30 fps, hemat baterai
-  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(now-last<48) return;              // cukup 20 fps, hemat baterai
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
   cloudTime+=dt*vis.windSpeed;
   if(gl){
     const e=vis.sunElev*Math.PI/180,a=0.28;  // matahari/bulan di dalam layar potret
