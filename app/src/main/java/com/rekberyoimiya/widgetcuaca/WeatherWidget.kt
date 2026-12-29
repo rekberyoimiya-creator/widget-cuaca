@@ -37,7 +37,6 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -104,7 +103,21 @@ class WeatherWidget : GlanceAppWidget() {
                     if (weather == null) {
                         Text(message.ifEmpty { "Memuat cuaca…" }, style = style(13))
                     } else {
-                        Text("${weather.temp}°", style = style(44, FontWeight.Medium))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AndroidRemoteViews(
+                                remoteViews = RemoteViews(
+                                    context.packageName,
+                                    Looks.animation(weather.code, phase),
+                                ),
+                                modifier = GlanceModifier.width(48.dp).height(36.dp),
+                            )
+                            Text(
+                                "${weather.temp}°",
+                                style = style(40, FontWeight.Medium),
+                                maxLines = 1,
+                                modifier = GlanceModifier.padding(start = 4.dp),
+                            )
+                        }
                         Text(condition.label, style = style(14, FontWeight.Medium), maxLines = 1)
                         Text(
                             if (message.isEmpty()) "↑${weather.max}°  ↓${weather.min}°"
@@ -121,25 +134,14 @@ class WeatherWidget : GlanceAppWidget() {
                         }
                     }
                 }
-                Column(
-                    modifier = GlanceModifier.width((size.width.value * 0.42f).dp)
-                        .fillMaxHeight().padding(top = 4.dp, bottom = 4.dp, end = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    AndroidRemoteViews(
-                        remoteViews = RemoteViews(
-                            context.packageName,
-                            Looks.animation(weather?.code, phase),
-                        ),
-                        modifier = GlanceModifier.fillMaxWidth()
-                            .height((size.height.value * 0.3f).dp),
-                    )
-                    Image(
-                        ImageProvider(mascotImage(mascot)),
-                        contentDescription = null,
-                        modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                    )
-                }
+                Image(
+                    ImageProvider(mascotImage(mascot)),
+                    contentDescription = null,
+                    modifier = GlanceModifier
+                        .width((size.width.value * 0.42f).dp)
+                        .fillMaxHeight()
+                        .padding(top = 4.dp, bottom = 4.dp, end = 8.dp),
+                )
             }
         }
     }
