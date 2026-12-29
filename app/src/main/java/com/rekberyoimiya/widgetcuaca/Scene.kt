@@ -29,6 +29,8 @@ fun weatherTint(condition: Condition): Int = when (condition) {
     Condition.STORM -> 0xA6141628.toInt()
 }
 
+fun isWet(condition: Condition) = condition == Condition.RAIN || condition == Condition.STORM
+
 /** Penggelapan di atas supaya teks putih terbaca di langit pucat. */
 fun topShade(): GradientDrawable = GradientDrawable(
     GradientDrawable.Orientation.TOP_BOTTOM,
@@ -58,6 +60,15 @@ fun widgetBackground(
         Paint(Paint.FILTER_BITMAP_FLAG),
     )
     canvas.drawColor(weatherTint(condition))
+    if (isWet(condition)) {
+        val drops = BitmapFactory.decodeResource(context.resources, R.drawable.drops)
+        canvas.drawBitmap(
+            drops,
+            Rect(left, 0, left + cropWidth, cropHeight),
+            bounds,
+            Paint(Paint.FILTER_BITMAP_FLAG),
+        )
+    }
     // Teks ada di kiri, jadi sisi kiri digelapkan.
     val shade = Paint().apply {
         shader = LinearGradient(

@@ -176,6 +176,14 @@ class MainActivity : Activity() {
             View(this).apply { setBackgroundColor(weatherTint(condition)) },
             FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT),
         )
+        if (isWet(condition)) {
+            val drops = ImageView(this).apply {
+                setImageResource(R.drawable.drops)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            root.addView(drops, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
         root.addView(
             View(this).apply { background = topShade() },
             FrameLayout.LayoutParams(MATCH_PARENT, resources.displayMetrics.heightPixels / 2),
