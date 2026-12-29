@@ -23,6 +23,13 @@ enum class Condition(val label: String) {
     }
 }
 
+/** Curah minimum (mm per 15 menit) supaya hujan ditampilkan. Naikkan jika masih sering hujan palsu. */
+private const val MIN_RAIN_MM = 0.2
+
+/** Gerimis atau hujan dengan curah nyaris nol ditampilkan sebagai mendung. Badai tidak disaring. */
+fun rainChecked(code: Int, mm: Double): Int =
+    if (Condition.fromCode(code) == Condition.RAIN && mm < MIN_RAIN_MM) 3 else code
+
 enum class Phase { DAWN, DAY, DUSK, NIGHT }
 
 private const val DAY_SECONDS = 86_400L
