@@ -34,6 +34,14 @@ class SkyTest {
     }
 
     @Test
+    fun skyKeys() {
+        assertEquals("cerah", skyKey(0))
+        assertEquals("berawan", skyKey(2))
+        assertEquals("mendung", skyKey(3))
+        assertEquals("badai", skyKey(95))
+    }
+
+    @Test
     fun codes() {
         assertEquals(Condition.CLEAR, Condition.fromCode(0))
         assertEquals(Condition.RAIN, Condition.fromCode(81))

@@ -59,3 +59,13 @@ fun villageFromLine(line: String?): String? {
     val isStreet = listOf("Jl", "Jalan", "Gg", "Dusun", "RT").any { name.startsWith(it) }
     return name.takeUnless { isStreet || it.any { c -> c.isDigit() || c == '+' } }
 }
+
+/** Nama cuaca yang dikenali sky.html. */
+fun skyKey(code: Int?): String = when (code?.let { Condition.fromCode(it) }) {
+    Condition.CLEAR -> "cerah"
+    Condition.CLOUDY -> if (code == 3) "mendung" else "berawan"
+    Condition.RAIN -> "hujan"
+    Condition.STORM -> "badai"
+    Condition.SNOW -> "salju"
+    Condition.FOG, null -> "mendung"
+}

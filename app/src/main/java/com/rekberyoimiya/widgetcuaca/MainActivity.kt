@@ -20,8 +20,10 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.webkit.WebView
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -59,6 +61,14 @@ class MainActivity : Activity() {
         }
     }
 
+    private val skyView by lazy {
+        WebView(this).apply {
+            settings.javaScriptEnabled = true // hanya memuat berkas lokal dari APK
+            setBackgroundColor(0xFF070D19.toInt())
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WeatherWorker.refreshNow(this)
@@ -67,12 +77,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        skyView.onResume()
         Store.prefs(this).registerOnSharedPreferenceChangeListener(listener)
         render()
     }
 
     override fun onPause() {
         Store.prefs(this).unregisterOnSharedPreferenceChangeListener(listener)
+        skyView.onPause()
         super.onPause()
     }
 
@@ -126,10 +138,6 @@ class MainActivity : Activity() {
             )
         }
 
-        val icon = FrameLayout(this)
-        layoutInflater.inflate(Looks.animation(weather?.code, phase), icon, true)
-        content.addView(icon, params(height = dp(120), top = 8))
-
         // Mascot mengisi sisa ruang dan bergerak naik-turun pelan.
         val mascot = ImageView(this).apply {
             val pose = weather?.let { mascotFor(it.code, it.temp, phase) } ?: Mascot.NORMAL
@@ -151,7 +159,7 @@ class MainActivity : Activity() {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(16).toFloat()
-                    setColor(0xFFF1F4F8.toInt())
+                    setColor(0x80101828.toInt())
                 }
             }
             listOf(
@@ -172,7 +180,12 @@ class MainActivity : Activity() {
 
         addActions(content)
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        val root = FrameLayout(this)
+        // Satu WebView dipakai terus agar animasi tidak mengulang setiap data diperbarui.
+        (skyView.parent as? ViewGroup)?.removeView(skyView)
+        root.addView(skyView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        val sky = "file:///android_asset/sky.html#${skyKey(weather?.code)},${phase.name.lowercase()}"
+        if (skyView.url != sky) skyView.loadUrl(sky)
         root.addView(
             ScrollView(this).apply {
                 fitsSystemWindows = true
@@ -231,7 +244,8 @@ class MainActivity : Activity() {
     private fun text(value: String, size: Float, bold: Boolean = false) = TextView(this).apply {
         text = value
         textSize = size
-        setTextColor(INK)
+        setTextColor(Color.WHITE)
+        setShadowLayer(dp(4).toFloat(), 0f, dp(1).toFloat(), 0x80000000.toInt())
         if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
@@ -241,10 +255,10 @@ class MainActivity : Activity() {
         textSize = 16f
         minHeight = dp(52)
         stateListAnimator = null
-        setTextColor(if (primary) Color.WHITE else INK)
+        setTextColor(if (primary) INK else Color.WHITE)
         val shape = GradientDrawable().apply {
             cornerRadius = dp(16).toFloat()
-            setColor(if (primary) INK else 0xFFF1F4F8.toInt())
+            setColor(if (primary) Color.WHITE else 0x80101828.toInt())
         }
         background = RippleDrawable(ColorStateList.valueOf(0x33888888), shape, null)
         setOnClickListener(action)

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Langit volumetrik dari "Studio Animasi Cuaca", tanpa antarmukanya. Alamat: sky.html#cuaca,waktu -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#070d19}
+canvas,#shade{position:fixed;inset:0;width:100%;height:100%}
+#shade{background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.12) 40%,rgba(0,0,0,0) 60%,rgba(0,0,0,.25))}
+</style>
+<canvas id="glCanvas"></canvas><canvas id="fxCanvas"></canvas><div id="shade"></div>
+<script>
+"use strict";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+      const WEATHER_STATES = {
+        cerah: {
+          label: "Cerah",
+          desc: "Langit biru cerah dengan gumpalan cumulus putih hangat.",
+          temp: 31,
+          humidity: 52,
+          windKmh: 11,
+          skyTop: [0.10, 0.36, 0.78],
+          skyHorizon: [0.72, 0.87, 0.99],
+          sunColor: [1.0, 0.96, 0.86],
+          cloudDark: [0.46, 0.56, 0.74],
+          sunElev: 34,
+          coverage: 0.30,
+          thickness: 1.05,
+          windSpeed: 0.45,
+          rainRate: 0.0,
+          snowRate: 0.0,
+          lightningRate: 0.0,
+          dustAlpha: 1.0,
+          windAngle: 0.05
+        },
+        berawan: {
+          label: "Berawan",
+          desc: "Awan cumulus tebal berarak dengan efek silver lining terang.",
+          temp: 27,
+          humidity: 66,
+          windKmh: 16,
+          skyTop: [0.14, 0.32, 0.62],
+          skyHorizon: [0.68, 0.79, 0.91],
+          sunColor: [1.0, 0.95, 0.88],
+          cloudDark: [0.34, 0.43, 0.58],
+          sunElev: 28,
+          coverage: 0.50,
+          thickness: 1.32,
+          windSpeed: 0.65,
+          rainRate: 0.0,
+          snowRate: 0.0,
+          lightningRate: 0.0,
+          dustAlpha: 0.35,
+          windAngle: 0.08
+        },
+        mendung: {
+          label: "Mendung",
+          desc: "Lapisan awan padat menyelimuti langit dengan bayangan dalam.",
+          temp: 24,
+          humidity: 79,
+          windKmh: 21,
+          skyTop: [0.18, 0.23, 0.31],
+          skyHorizon: [0.48, 0.55, 0.64],
+          sunColor: [0.85, 0.89, 0.95],
+          cloudDark: [0.18, 0.22, 0.29],
+          sunElev: 22,
+          coverage: 0.78,
+          thickness: 1.65,
+          windSpeed: 0.85,
+          rainRate: 0.0,
+          snowRate: 0.0,
+          lightningRate: 0.0,
+          dustAlpha: 0.0,
+          windAngle: 0.14
+        },
+        hujan: {
+          label: "Hujan",
+          desc: "Awan hujan gelap berbobot disertai curah hujan berlapis.",
+          temp: 22,
+          humidity: 91,
+          windKmh: 28,
+          skyTop: [0.09, 0.13, 0.21],
+          skyHorizon: [0.27, 0.34, 0.44],
+          sunColor: [0.68, 0.76, 0.88],
+          cloudDark: [0.10, 0.14, 0.22],
+          sunElev: 18,
+          coverage: 0.84,
+          thickness: 1.9,
+          windSpeed: 1.15,
+          rainRate: 1.0,
+          snowRate: 0.0,
+          lightningRate: 0.0,
+          dustAlpha: 0.0,
+          windAngle: 0.24
+        },
+        badai: {
+          label: "Badai",
+          desc: "Badai cumulonimbus pekat dengan petir bercabang & kilatan awan.",
+          temp: 20,
+          humidity: 96,
+          windKmh: 52,
+          skyTop: [0.04, 0.06, 0.12],
+          skyHorizon: [0.15, 0.19, 0.28],
+          sunColor: [0.56, 0.66, 0.82],
+          cloudDark: [0.05, 0.07, 0.13],
+          sunElev: 14,
+          coverage: 0.90,
+          thickness: 2.25,
+          windSpeed: 1.75,
+          rainRate: 1.85,
+          snowRate: 0.0,
+          lightningRate: 1.0,
+          dustAlpha: 0.0,
+          windAngle: 0.42
+        },
+        salju: {
+          label: "Salju",
+          desc: "Atmosfer dingin berkabut dengan salju lembut mengayun.",
+          temp: -2,
+          humidity: 83,
+          windKmh: 14,
+          skyTop: [0.24, 0.34, 0.50],
+          skyHorizon: [0.80, 0.87, 0.95],
+          sunColor: [0.95, 0.97, 1.0],
+          cloudDark: [0.40, 0.49, 0.62],
+          sunElev: 20,
+          coverage: 0.72,
+          thickness: 1.4,
+          windSpeed: 0.50,
+          rainRate: 0.0,
+          snowRate: 1.0,
+          lightningRate: 0.0,
+          dustAlpha: 0.0,
+          windAngle: 0.16
+        }
+      };
+const glCanvas=document.getElementById("glCanvas");
+const fxCanvas=document.getElementById("fxCanvas");
+const fxCtx=fxCanvas.getContext("2d");
+let width=innerWidth,height=innerHeight,dpr=1,userIntensity=1,vis,night=false;
+      const gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "high-performance" });
+      let glUniforms = {};
+
+      if (gl) {
+        const vertSrc = `
+          attribute vec2 aPos;
+          void main() {
+            gl_Position = vec4(aPos, 0.0, 1.0);
+          }
+        `;
+
+        const fragSrc = `
+          precision highp float;
+
+          uniform vec2 uRes;
+          uniform float uTime;
+          uniform float uCoverage;
+          uniform float uThickness;
+          uniform float uFlash;
+          uniform vec3 uSunDir;
+          uniform vec3 uSkyTop;
+          uniform vec3 uSkyHorizon;
+          uniform vec3 uSunColor;
+          uniform vec3 uCloudDark;
+
+          // Hash 3D cepat untuk noise volumetrik
+          float hash13(vec3 p3) {
+            p3 = fract(p3 * 0.1031);
+            p3 += dot(p3, p3.zyx + 31.32);
+            return fract((p3.x + p3.y) * p3.z);
+          }
+
+          // Value Noise 3D halus (Perlin-like)
+          float noise3(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+
+            float n000 = hash13(i + vec3(0, 0, 0));
+            float n100 = hash13(i + vec3(1, 0, 0));
+            float n010 = hash13(i + vec3(0, 1, 0));
+            float n110 = hash13(i + vec3(1, 1, 0));
+            float n001 = hash13(i + vec3(0, 0, 1));
+            float n101 = hash13(i + vec3(1, 0, 1));
+            float n011 = hash13(i + vec3(0, 1, 1));
+            float n111 = hash13(i + vec3(1, 1, 1));
+
+            return mix(
+              mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+              mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+              f.z
+            );
+          }
+
+          // Billowed FBM (ridged/inverted FBM agar membentuk gumpalan membulat seperti kembang kol)
+          float billowedFbm(vec3 p) {
+            float value = 0.0;
+            float amp = 0.52;
+            for (int i = 0; i < 4; i++) {
+              float n = noise3(p);
+              float billow = abs(n * 2.0 - 1.0); // bentuk gumpalan
+              value += amp * (1.0 - billow);     // balik menjadi kubah fluffy
+              p = p * 2.04 + vec3(1.7, -2.3, 3.1);
+              amp *= 0.48;
+            }
+            return value;
+          }
+
+          // Worley-like cellular puff noise 3D ringan (untuk detail kembang kol di tepi)
+          float worleyPuff(vec3 p) {
+            vec3 i = floor(p);
+            vec3 f = fract(p);
+            float minDist = 1.0;
+            for (int z = -1; z <= 1; z++) {
+              for (int y = -1; y <= 1; y++) {
+                for (int x = -1; x <= 1; x++) {
+                  vec3 neighbor = vec3(float(x), float(y), float(z));
+                  vec3 cell = i + neighbor;
+                  vec3 pt = vec3(
+                    hash13(cell),
+                    hash13(cell + vec3(17.1, 31.7, 11.3)),
+                    hash13(cell + vec3(5.9, 13.4, 29.2))
+                  );
+                  float d = length(neighbor + pt - f);
+                  minDist = min(minDist, d);
+                }
+              }
+            }
+            return clamp(1.0 - minDist, 0.0, 1.0);
+          }
+
+          // Pemetaan kepadatan awan 3D (Perlin-Worley style + Altitude Gradient)
+          float sampleCloudDensity(vec3 p) {
+            // Rentang ketinggian lapisan awan: y dari 1.25 (dasar datar) ke 3.65 (puncak)
+            float h = clamp((p.y - 1.25) / 2.40, 0.0, 1.0);
+            if (h <= 0.0 || h >= 1.0) return 0.0;
+
+            // Altitude gradient: dasar awan rata & tegas, atas membulat lembut
+            float baseShape = smoothstep(0.0, 0.14, h) * smoothstep(1.0, 0.58, h);
+
+            vec3 wind = vec3(uTime * 0.42, 0.0, uTime * 0.14);
+            vec3 q = p * 0.8 + wind;
+
+            float fbm = billowedFbm(q);
+            float worley = worleyPuff(q * 1.15 + vec3(2.4, -0.8, 1.9));
+
+            // Gabungan Perlin-Worley untuk siluet cumulus tebal & fluffy
+            float shape = mix(fbm, worley, 0.36) * baseShape;
+
+            // Threshold mengikuti kepadatan (uCoverage)
+            float threshold = mix(0.68, 0.16, clamp(uCoverage, 0.05, 0.96));
+            float density = smoothstep(threshold, threshold + 0.32, shape);
+
+            // Erosi detail tepi halus agar berserat alami
+            if (density > 0.01) {
+              float detail = noise3(q * 3.1 + wind * 0.4);
+              density = clamp(density - (1.0 - detail) * 0.16 * (1.0 - h * 0.5), 0.0, 1.0);
+            }
+
+            return density * uThickness;
+          }
+
+          // Dual-Lobe Henyey-Greenstein Phase Function
+          float henyeyGreenstein(float cosTheta, float g) {
+            float g2 = g * g;
+            return (1.0 - g2) / (4.0 * 3.14159265 * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 0.001), 1.5));
+          }
+
+          float dualLobePhase(float cosTheta) {
+            float forward = henyeyGreenstein(cosTheta, 0.72);  // Silver lining kuat dekat matahari
+            float backward = henyeyGreenstein(cosTheta, -0.28); // Sisi berlawanan tetap lembut terang
+            return mix(backward, forward, 0.65);
+          }
+
+          // Light Marching menuju matahari untuk menghitung ketebalan optik (optical depth)
+          float lightMarch(vec3 pos, vec3 sunDir) {
+            float totalDensity = 0.0;
+            float stepSize = 0.42;
+            for (int i = 0; i < 4; i++) {
+              pos += sunDir * stepSize;
+              totalDensity += sampleCloudDensity(pos) * stepSize;
+              stepSize *= 1.35;
+            }
+            return totalDensity;
+          }
+
+          void main() {
+            vec2 uv = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
+
+            // Arah sinar kamera 3D menghadap ke langit
+            vec3 ro = vec3(0.0, 0.25, 0.0);
+            vec3 rd = normalize(vec3(uv.x, uv.y + 0.60, 1.0));
+            vec3 sunDir = normalize(uSunDir);
+
+            // Gradien langit atmosferik + glow matahari
+            float sunDot = max(dot(rd, sunDir), 0.0);
+            float skyT = clamp(pow(max(rd.y, 0.0), 0.58), 0.0, 1.0);
+            vec3 skyCol = mix(uSkyHorizon, uSkyTop, skyT);
+
+            // Disk & halo matahari
+            float sunHalo = pow(sunDot, 10.0) * 0.35 + pow(sunDot, 120.0) * 0.85;
+            float sunDisk = smoothstep(0.9985, 0.9994, sunDot);
+            skyCol += uSunColor * (sunHalo * 0.55 + sunDisk * 1.15);
+
+            // 3D Volumetric Raymarching hanya pada sinar di atas cakrawala
+            vec3 col = skyCol;
+            if (rd.y > 0.025) {
+              float tMin = (1.25 - ro.y) / rd.y;
+              float tMax = (3.65 - ro.y) / rd.y;
+              tMin = max(tMin, 0.0);
+              tMax = min(tMax, 28.0);
+
+              if (tMax > tMin) {
+                const int STEPS = 16;
+                float stepLen = (tMax - tMin) / float(STEPS);
+
+                // Dithering kecil per piksel agar tidak muncul banding
+                float jitter = hash13(vec3(gl_FragCoord.xy, fract(uTime)));
+                float t = tMin + stepLen * jitter;
+
+                float transmittance = 1.0;
+                vec3 cloudLight = vec3(0.0);
+                float phase = dualLobePhase(dot(rd, sunDir));
+
+                for (int i = 0; i < STEPS; i++) {
+                  if (transmittance < 0.02) break;
+                  vec3 p = ro + rd * t;
+                  float dens = sampleCloudDensity(p);
+
+                  if (dens > 0.005) {
+                    float lightDepth = lightMarch(p, sunDir);
+
+                    // Physically Based Cloud Scattering: BEER-POWDER LAW
+                    float beer = exp(-lightDepth * 1.45);
+                    float powder = 1.0 - exp(-lightDepth * 2.0);
+                    float lightEnergy = beer * mix(1.0, powder * 2.0, 0.65);
+
+                    // Ambien ketinggian: bagian bawah awan lebih gelap/berat, puncak terang
+                    float heightNorm = clamp((p.y - 1.25) / 2.40, 0.0, 1.0);
+                    vec3 ambientCol = mix(uCloudDark, uSkyHorizon * 1.05, heightNorm * 0.85);
+
+                    // Gabungan cahaya matahari langsung (phase + beer-powder) + kilatan petir internal
+                    vec3 directCol = uSunColor * (lightEnergy * (0.65 + phase * 1.6));
+                    vec3 flashCol = vec3(0.75, 0.88, 1.0) * uFlash * (0.9 - heightNorm * 0.4) * 1.35;
+
+                    vec3 sampleCol = ambientCol * 0.68 + directCol * 0.95 + flashCol;
+
+                    // Integrasi energi maju (front-to-back)
+                    float stepAlpha = 1.0 - exp(-dens * stepLen * 1.15);
+                    cloudLight += sampleCol * stepAlpha * transmittance;
+                    transmittance *= (1.0 - stepAlpha);
+                  }
+                  t += stepLen;
+                }
+
+                // Kabut jarak di dekat cakrawala agar awan menyatu alami
+                float horizonFade = smoothstep(0.025, 0.24, rd.y);
+                vec3 finalCloud = cloudLight + skyCol * transmittance;
+                col = mix(skyCol, finalCloud, horizonFade);
+              }
+            }
+
+            // Tone mapping lembut agar silver lining tetap kaya tanpa pecah
+            col = col / (1.0 + col * 0.18);
+            col = pow(clamp(col, 0.0, 1.0), vec3(0.95));
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `;
+
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return s;
+        };
+
+        const program = gl.createProgram();
+        gl.attachShader(program, compile(gl.VERTEX_SHADER, vertSrc));
+        gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragSrc));
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const aPos = gl.getAttribLocation(program, "aPos");
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        [
+          "uRes",
+          "uTime",
+          "uCoverage",
+          "uThickness",
+          "uFlash",
+          "uSunDir",
+          "uSkyTop",
+          "uSkyHorizon",
+          "uSunColor",
+          "uCloudDark"
+        ].forEach((name) => {
+          glUniforms[name] = gl.getUniformLocation(program, name);
+        });
+      }
+      const rainDrops = [];
+      const ripples = [];
+      const snowFlakes = [];
+      const dustMotes = [];
+      const lightningBolts = [];
+      let lightningFlash = 0;
+      let nextLightningTimer = 2.4;
+      let cloudTime = 0;
+
+      function initParticles() {
+        rainDrops.length = 0;
+        for (let i = 0; i < 240; i++) {
+          const depth = Math.random() < 0.65 ? 0 : 1;
+          rainDrops.push({
+            depth,
+            x: Math.random() * (width + 400) - 200,
+            y: Math.random() * height,
+            len: depth === 0 ? 12 + Math.random() * 10 : 22 + Math.random() * 16,
+            speed: depth === 0 ? 520 + Math.random() * 180 : 860 + Math.random() * 240,
+            alpha: depth === 0 ? 0.24 : 0.48
+          });
+        }
+
+        snowFlakes.length = 0;
+        for (let i = 0; i < 150; i++) {
+          const depth = Math.random();
+          snowFlakes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 1.4 + depth * 4.2,
+            speedY: 28 + depth * 58,
+            swayAmp: 14 + Math.random() * 26,
+            swayFreq: 0.6 + Math.random() * 1.1,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.36 + depth * 0.56
+          });
+        }
+
+        dustMotes.length = 0;
+        for (let i = 0; i < 42; i++) {
+          dustMotes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 1.0 + Math.random() * 2.4,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -4 - Math.random() * 10,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.16 + Math.random() * 0.34
+          });
+        }
+      }
+
+      function createLightningBolt() {
+        const startX = width * (0.18 + Math.random() * 0.64);
+        const segments = [];
+        function branch(x1, y1, len, angle, depth) {
+          if (depth <= 0 || len < 14) return;
+          const x2 = x1 + Math.sin(angle) * len;
+          const y2 = y1 + Math.cos(angle) * len;
+          segments.push({ x1, y1, x2, y2, w: depth * 0.95 });
+          branch(x2, y2, len * (0.72 + Math.random() * 0.2), angle + (Math.random() - 0.5) * 0.72, depth - 1);
+          if (Math.random() > 0.62) {
+            branch(x2, y2, len * 0.58, angle + (Math.random() > 0.5 ? 0.55 : -0.55), depth - 2);
+          }
+        }
+        branch(startX, 0, height * 0.14, (Math.random() - 0.5) * 0.2, 6);
+        lightningBolts.push({ segments, life: 1.0 });
+        lightningFlash = 1.0; // tersinkronisasi ke uniform uFlash di shader WebGL
+      }
+
+      function drawDust(dt) {
+        if (vis.dustAlpha < 0.03) return;
+        fxCtx.save();
+        for (const m of dustMotes) {
+          m.phase += dt * 1.4;
+          m.x += (m.vx + Math.sin(m.phase) * 8) * dt;
+          m.y += m.vy * dt;
+          if (m.y < -10) { m.y = height + 10; m.x = Math.random() * width; }
+          if (m.x < -10) m.x = width + 10;
+          if (m.x > width + 10) m.x = -10;
+
+          const twinkle = 0.6 + Math.sin(m.phase * 1.8) * 0.4;
+          fxCtx.fillStyle = `rgba(255, 248, 220, ${(m.alpha * twinkle * vis.dustAlpha).toFixed(3)})`;
+          fxCtx.beginPath();
+          fxCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+
+      function drawRain(dt) {
+        if (vis.rainRate < 0.02) return;
+        const activeCount = Math.min(
+          rainDrops.length,
+          Math.floor(rainDrops.length * clamp(vis.rainRate * userIntensity * 0.62, 0, 1))
+        );
+        const angle = vis.windAngle;
+
+        fxCtx.save();
+        fxCtx.lineCap = "round";
+        for (let i = 0; i < activeCount; i++) {
+          const d = rainDrops[i];
+          const spd = d.speed * clamp(0.7 + userIntensity * 0.3, 0.6, 1.9);
+          d.y += spd * dt;
+          d.x += spd * angle * dt;
+
+          if (d.y > height - 6) {
+            if (d.depth === 1 && ripples.length < 44 && Math.random() < 0.45) {
+              ripples.push({
+                x: d.x,
+                y: height - 4 - Math.random() * 14,
+                r: 2,
+                maxR: 12 + Math.random() * 14,
+                alpha: 0.45
+              });
+            }
+            d.y = -24 - Math.random() * 80;
+            d.x = Math.random() * (width + 400) - 200;
+          }
+
+          fxCtx.strokeStyle = d.depth === 0
+            ? `rgba(186, 214, 245, ${d.alpha})`
+            : `rgba(220, 236, 255, ${d.alpha})`;
+          fxCtx.lineWidth = d.depth === 0 ? 1 : 1.5;
+          fxCtx.beginPath();
+          fxCtx.moveTo(d.x, d.y);
+          fxCtx.lineTo(d.x - d.len * angle, d.y - d.len);
+          fxCtx.stroke();
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 34 * dt;
+          rp.alpha -= 0.9 * dt;
+          if (rp.alpha <= 0 || rp.r > rp.maxR) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          fxCtx.strokeStyle = `rgba(206, 228, 252, ${rp.alpha})`;
+          fxCtx.lineWidth = 1;
+          fxCtx.beginPath();
+          fxCtx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.28, 0, 0, Math.PI * 2);
+          fxCtx.stroke();
+        }
+        fxCtx.restore();
+      }
+
+      function drawSnow(dt) {
+        if (vis.snowRate < 0.02) return;
+        const activeCount = Math.min(
+          snowFlakes.length,
+          Math.floor(snowFlakes.length * clamp(vis.snowRate * userIntensity * 0.72, 0, 1))
+        );
+
+        fxCtx.save();
+        for (let i = 0; i < activeCount; i++) {
+          const s = snowFlakes[i];
+          s.phase += s.swayFreq * dt;
+          s.y += s.speedY * clamp(0.65 + userIntensity * 0.35, 0.5, 1.8) * dt;
+          s.x += (Math.sin(s.phase) * s.swayAmp + 20 * vis.windAngle) * dt;
+
+          if (s.y > height + 10) { s.y = -10; s.x = Math.random() * width; }
+          if (s.x > width + 10) s.x = -10;
+          if (s.x < -10) s.x = width + 10;
+
+          fxCtx.fillStyle = `rgba(248, 252, 255, ${s.alpha})`;
+          fxCtx.beginPath();
+          fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+
+      function drawLightning(dt) {
+        if (vis.lightningRate > 0.1) {
+          nextLightningTimer -= dt * clamp(0.6 + userIntensity * 0.6, 0.4, 2.2);
+          if (nextLightningTimer <= 0) {
+            createLightningBolt();
+            nextLightningTimer = 2.6 + Math.random() * 4.2;
+          }
+        }
+
+        if (lightningFlash > 0) {
+          fxCtx.fillStyle = `rgba(220, 238, 255, ${(lightningFlash * 0.28).toFixed(3)})`;
+          fxCtx.fillRect(0, 0, width, height);
+          lightningFlash = Math.max(0, lightningFlash - dt * 2.6);
+        }
+
+        if (lightningBolts.length === 0) return;
+
+        fxCtx.save();
+        fxCtx.lineCap = "round";
+        for (let i = lightningBolts.length - 1; i >= 0; i--) {
+          const bolt = lightningBolts[i];
+          bolt.life -= dt * 3.2;
+          if (bolt.life <= 0) { lightningBolts.splice(i, 1); continue; }
+
+          fxCtx.shadowColor = "rgba(125, 211, 252, 0.95)";
+          fxCtx.shadowBlur = 18;
+          fxCtx.strokeStyle = `rgba(240, 249, 255, ${bolt.life})`;
+          for (const seg of bolt.segments) {
+            fxCtx.lineWidth = seg.w;
+            fxCtx.beginPath();
+            fxCtx.moveTo(seg.x1, seg.y1);
+            fxCtx.lineTo(seg.x2, seg.y2);
+            fxCtx.stroke();
+          }
+        }
+        fxCtx.restore();
+      }
+const PHASES={
+  dawn:{skyTop:[0.24,0.27,0.52],skyHorizon:[0.98,0.66,0.56],sunColor:[1.0,0.72,0.52],sunElev:12},
+  dusk:{skyTop:[0.22,0.17,0.42],skyHorizon:[0.98,0.52,0.34],sunColor:[1.0,0.60,0.34],sunElev:12},
+  night:{skyTop:[0.015,0.025,0.09],skyHorizon:[0.10,0.15,0.30],sunColor:[0.62,0.70,0.92],cloudDark:[0.04,0.06,0.13],sunElev:48,dustAlpha:0}
+};
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+function apply(){
+  const [key,phase]=location.hash.slice(1).split(",");
+  const base=WEATHER_STATES[key]||WEATHER_STATES.cerah;
+  vis={...base,sunElev:48};
+  night=phase==="night";
+  const p=PHASES[phase];
+  if(p){
+    // Cuaca buruk hanya sedikit terwarnai fajar/senja.
+    const t=night?0.9:(key==="cerah"||key==="berawan"?1:0.25);
+    for(const k of ["skyTop","skyHorizon","sunColor","cloudDark"]) if(p[k]) vis[k]=mix(base[k],p[k],t);
+    vis.sunElev=p.sunElev;
+    if(night) vis.dustAlpha=0;
+  }
+}
+const stars=Array.from({length:60},()=>[Math.random(),Math.random()*0.55,0.5+Math.random(),Math.random()*6.28]);
+function drawStars(t){
+  if(!night||vis.coverage>0.65) return;
+  for(const [x,y,r,f] of stars){
+    fxCtx.fillStyle=`rgba(230,238,255,${0.35+0.35*Math.sin(t*1.5+f)})`;
+    fxCtx.beginPath();fxCtx.arc(x*width,y*height,r,0,6.29);fxCtx.fill();
+  }
+}
+function resize(){
+  width=innerWidth;height=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  glCanvas.width=Math.max(1,Math.floor(width*0.55));glCanvas.height=Math.max(1,Math.floor(height*0.55));
+  if(gl) gl.viewport(0,0,glCanvas.width,glCanvas.height);
+  fxCanvas.width=Math.floor(width*dpr);fxCanvas.height=Math.floor(height*dpr);
+  fxCtx.setTransform(dpr,0,0,dpr,0,0);
+  initParticles();
+}
+let last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  if(now-last<32) return;              // cukup 30 fps, hemat baterai
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  cloudTime+=dt*vis.windSpeed;
+  if(gl){
+    const e=vis.sunElev*Math.PI/180,a=0.28;  // matahari/bulan di dalam layar potret
+    gl.uniform2f(glUniforms.uRes,glCanvas.width,glCanvas.height);
+    gl.uniform1f(glUniforms.uTime,cloudTime);
+    gl.uniform1f(glUniforms.uCoverage,vis.coverage);
+    gl.uniform1f(glUniforms.uThickness,vis.thickness);
+    gl.uniform1f(glUniforms.uFlash,lightningFlash);
+    gl.uniform3f(glUniforms.uSunDir,Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));
+    for(const [u,k] of [["uSkyTop","skyTop"],["uSkyHorizon","skyHorizon"],["uSunColor","sunColor"],["uCloudDark","cloudDark"]])
+      gl.uniform3fv(glUniforms[u],vis[k]);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  fxCtx.clearRect(0,0,width,height);
+  drawStars(now/1000);drawDust(dt);drawRain(dt);drawSnow(dt);drawLightning(dt);
+}
+addEventListener("resize",resize);
+addEventListener("hashchange",apply);
+apply();resize();requestAnimationFrame(frame);
+</script>
