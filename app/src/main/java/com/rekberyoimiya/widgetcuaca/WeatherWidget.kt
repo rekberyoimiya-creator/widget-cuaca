@@ -37,6 +37,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -67,6 +68,8 @@ class WeatherWidget : GlanceAppWidget() {
         val tall = size.height >= 160.dp
         val mascot = weather?.let { mascotFor(it.code, it.temp, phase) } ?: Mascot.NORMAL
 
+        val (skyLayout, skyColor) = Looks.sky(weather?.code, phase)
+
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -75,6 +78,16 @@ class WeatherWidget : GlanceAppWidget() {
                 .background(ImageProvider(R.drawable.widget_bg))
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
+            Box(
+                modifier = GlanceModifier.fillMaxWidth()
+                    .height((size.height.value * 0.5f).dp)
+                    .background(ImageProvider(skyColor)),
+            ) {
+                AndroidRemoteViews(
+                    remoteViews = RemoteViews(context.packageName, skyLayout),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
             Row(modifier = GlanceModifier.fillMaxSize()) {
                 Column(
                     modifier = GlanceModifier.defaultWeight().fillMaxHeight()
